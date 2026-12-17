@@ -498,4 +498,18 @@
   <data name="DialogOk" xml:space="preserve">
     <value>OK</value>
   </data>
+  <data name="DashboardNav.Content" xml:space="preserve"><value>Overview</value></data>
+  <data name="DashboardHeading.Text" xml:space="preserve"><value>Overview</value></data>
+  <data name="DashboardCooling.Text" xml:space="preserve"><value>Power &amp; cooling</value></data>
+  <data name="DashboardLighting.Text" xml:space="preserve"><value>Keyboard lighting</value></data>
+  <data name="DashboardWaiting" xml:space="preserve"><value>Waiting for sensors</value></data>
+  <data name="DashboardLive" xml:space="preserve"><value>Live</value></data>
+  <data name="DashboardPerformance" xml:space="preserve"><value>Performance</value></data>
+  <data name="DashboardQuiet" xml:space="preserve"><value>Quiet</value></data>
+  <data name="DashboardBalanced" xml:space="preserve"><value>Balanced</value></data>
+  <data name="DashboardAuto" xml:space="preserve"><value>Auto fans</value></data>
+  <data name="DashboardPreset" xml:space="preserve"><value>OMEN Space fans</value></data>
+  <data name="DashboardMax" xml:space="preserve"><value>Max fans</value></data>
+  <data name="DashboardCustom" xml:space="preserve"><value>Custom fans</value></data>
+  <data name="DashboardUnknown" xml:space="preserve"><value>—</value></data>
 </root>

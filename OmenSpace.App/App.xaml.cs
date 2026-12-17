@@ -54,7 +54,7 @@ public partial class App : Application
         }
         catch (System.Exception ex)
         {
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\crash_dump.txt", "StartWorker Error: " + ex.ToString() + "\n");
+            OmenSpace.Core.Services.Logger.LogInfo("StartWorker Error: " + ex.ToString() + "\n");
         }
     }
 
@@ -65,7 +65,7 @@ public partial class App : Application
         // Global Exception Handlers
         this.UnhandledException += (s, e) =>
         {
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\crash_dump.txt", "Unhandled XAML: " + e.Exception.ToString() + "\n" + e.Message);
+            OmenSpace.Core.Services.Logger.LogInfo("Unhandled XAML: " + e.Exception.ToString() + "\n" + e.Message);
             e.Handled = true;
         };
 
@@ -73,7 +73,7 @@ public partial class App : Application
         {
             if (e.ExceptionObject is System.Exception ex)
             {
-                System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\crash_dump.txt", "AppDomain: " + ex.ToString() + "\n");
+                OmenSpace.Core.Services.Logger.LogInfo("AppDomain: " + ex.ToString() + "\n");
             }
         };
 
@@ -83,12 +83,10 @@ public partial class App : Application
         }
         catch (System.Exception ex)
         {
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\crash_dump.txt", "InitComponent: " + ex.ToString() + "\n");
+            OmenSpace.Core.Services.Logger.LogInfo("InitComponent: " + ex.ToString() + "\n");
         }
 
         IpcClient.Connect();
-
-        System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "App Constructor Finished\n");
     }
 
     /// <summary>
@@ -97,18 +95,14 @@ public partial class App : Application
     /// <param name="args">Details about the launch request and process.</param>
     protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
-        System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "OnLaunched Started\n");
         try
         {
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "Creating MainWindow\n");
             _window = new MainWindow();
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "MainWindow created. Activating\n");
             _window.Activate();
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "MainWindow activated\n");
         }
         catch (System.Exception ex)
         {
-            System.IO.File.WriteAllText(@"C:\Users\victus\Documents\omen-space-windows\crash_dump.txt", "OnLaunched Crash:\n" + ex.ToString() + "\n" + ex.Message);
+            OmenSpace.Core.Services.Logger.LogInfo("OnLaunched Crash:\n" + ex.ToString() + "\n" + ex.Message);
             throw;
         }
     }

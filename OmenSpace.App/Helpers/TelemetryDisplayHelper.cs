@@ -14,7 +14,7 @@ public static class TelemetryDisplayHelper
 
         return state switch
         {
-            FanRpmState.Unavailable => "RPM kullanýlamýyor",
+            FanRpmState.Unavailable => "â€” RPM",
             FanRpmState.Unknown => "-- RPM",
             FanRpmState.IdleStopped => "0 RPM",
             _ => $"{rpm} RPM"

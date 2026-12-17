@@ -1,53 +1,82 @@
-using Microsoft.UI.Xaml.Controls;
-
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
-
-using Microsoft.Win32;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml;
-using System;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.Win32;
 using OmenSpace_App.Helpers;
+using OmenSpace.Core.Models;
 
 namespace OmenSpace_App.Pages;
 
 public sealed partial class HomePage : Page
 {
-    private bool _isSyncing = false;
-
     public HomePage()
     {
         InitializeComponent();
         LoadSystemDeviceData();
-        App.IpcClient.TelemetryReceived += IpcClient_TelemetryReceived;
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
 
-    private void IpcClient_TelemetryReceived(object? sender, Helpers.TelemetryData e)
+    private void OnLoaded(object sender, RoutedEventArgs args)
+    {
+        ShowWaiting();
+        App.IpcClient.TelemetryReceived += OnTelemetry;
+        App.IpcClient.Disconnected += OnDisconnected;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs args)
+    {
+        App.IpcClient.TelemetryReceived -= OnTelemetry;
+        App.IpcClient.Disconnected -= OnDisconnected;
+    }
+
+    private void OnDisconnected(object? sender, EventArgs args) =>
+        DispatcherQueue.TryEnqueue(ShowWaiting);
+
+    private void ShowWaiting()
+    {
+        Status.Text = ResourceHelper.GetString("DashboardWaiting");
+        LiveDot.Visibility = Visibility.Collapsed;
+        CpuTempText.Text = GpuTempText.Text = CpuUsageText.Text = GpuUsageText.Text = "—";
+        CpuFanText.Text = GpuFanText.Text = "— RPM";
+        CpuBar.Value = GpuBar.Value = 0;
+        ModeText.Text = "";
+    }
+
+    private static string Temperature(float value) => value is >= 10 and <= 115 ? $"{value:F0}°C" : "—";
+
+    private static void DisplayLoad(float value, TextBlock label, ProgressBar bar)
+    {
+        bool valid = value is >= 0 and <= 100;
+        label.Text = valid ? $"{value:F0}%" : "—";
+        bar.Value = valid ? value : 0;
+    }
+
+    private void OnTelemetry(object? sender, Helpers.TelemetryData data)
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            CpuTempText.Text = $"{e.CpuTemp:F0}°C";
-            GpuTempText.Text = $"{e.GpuTemp:F0}°C";
-            CpuUsageText.Text = $"%{e.CpuLoad:F0}";
-            GpuUsageText.Text = $"%{e.GpuLoad:F0}";
-            CpuFanText.Text = $"{e.CpuTemp:F0}°C - {TelemetryDisplayHelper.FormatFanRpm(e.CpuFanRpm, e.CpuFanState)}";
-            GpuFanText.Text = $"{e.GpuTemp:F0}°C - {TelemetryDisplayHelper.FormatFanRpm(e.GpuFanRpm, e.GpuFanState)}";
-
-            _isSyncing = true;
-            if (FanModeComboBox != null)
+            if (!IsLoaded) return;
+            Status.Text = ResourceHelper.GetString("DashboardLive");
+            LiveDot.Visibility = Visibility.Visible;
+            CpuTempText.Text = Temperature(data.CpuTemp);
+            GpuTempText.Text = Temperature(data.GpuTemp);
+            DisplayLoad(data.CpuLoad, CpuUsageText, CpuBar);
+            DisplayLoad(data.GpuLoad, GpuUsageText, GpuBar);
+            CpuFanText.Text = TelemetryDisplayHelper.FormatFanRpm(data.CpuFanRpm, data.CpuFanState);
+            GpuFanText.Text = TelemetryDisplayHelper.FormatFanRpm(data.GpuFanRpm, data.GpuFanState);
+            string profile = data.ActiveProfile switch
             {
-                if (e.ActiveFanMode == 2) FanModeComboBox.SelectedIndex = 1; // Max Fan
-                else if (e.ActiveFanMode == 3 || e.ActiveFanMode == 1) FanModeComboBox.SelectedIndex = 2; // Manual / OmenSpace
-                else FanModeComboBox.SelectedIndex = 0; // Auto
-            }
-
-            if (PowerModeComboBox != null)
+                (int)ThermalProfile.Performance => "Performance",
+                (int)ThermalProfile.Quiet => "Quiet",
+                (int)ThermalProfile.Default => "Balanced",
+                _ => "Unknown"
+            };
+            string fan = data.ActiveFanMode switch
             {
-                if ((int)e.ActiveProfile == 50) PowerModeComboBox.SelectedIndex = 2; // Quiet
-                else if ((int)e.ActiveProfile == 31) PowerModeComboBox.SelectedIndex = 0; // Performance
-                else PowerModeComboBox.SelectedIndex = 1; // Balanced
-            }
-            _isSyncing = false;
+                0 => "Auto", 1 => "Preset", 2 => "Max", 3 => "Custom", _ => "Unknown"
+            };
+            ModeText.Text = $"{ResourceHelper.GetString("Dashboard" + profile)}  ·  {ResourceHelper.GetString("Dashboard" + fan)}";
         });
     }
 
@@ -56,7 +85,7 @@ public sealed partial class HomePage : Page
         try
         {
             string systemModel = Helpers.ResourceHelper.GetString("HomePage_UnknownSystem");
-            
+
             using (RegistryKey? key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS"))
             {
                 if (key != null)
@@ -83,67 +112,23 @@ public sealed partial class HomePage : Page
             }
             else
             {
-                // Fallback to Omen
-                DeviceTitleText.Text = "HP Laptop";
-                DeviceImage.Source = new BitmapImage(new Uri("ms-appx:///icons/hpomen.png"));
+                DeviceTitleText.Text = systemModel;
+                BoardNumberText.Visibility = Visibility.Collapsed;
+                DeviceImage.Visibility = Visibility.Collapsed;
             }
         }
         catch (Exception)
         {
-            DeviceTitleText.Text = "HP Laptop";
+            DeviceTitleText.Text = ResourceHelper.GetString("HomePage_UnknownSystem");
             BoardNumberText.Text = Helpers.ResourceHelper.GetString("HomePage_SystemModelError");
         }
     }
 
-    private async void PowerModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_isSyncing) return;
+    private static MainWindow? Shell => ((App)Application.Current).GetMainWindow() as MainWindow;
 
-        if (PowerModeComboBox?.SelectedItem is ComboBoxItem item)
-        {
-            int profile = 30; // Balanced/Default
-            if (item.Content.ToString() == "Quiet") profile = 50;
-            if (item.Content.ToString() == "Performance") profile = 31;
+    private void Cooling_Click(object sender, RoutedEventArgs args) =>
+        Shell?.NavigateToPerformance(null);
 
-            if (App.IpcClient != null)
-            {
-                await App.IpcClient.SendCommandAsync("SetThermalProfile", profile);
-            }
-        }
-    }
-
-    private async void FanModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_isSyncing) return;
-
-        if (FanModeComboBox?.SelectedItem is ComboBoxItem item)
-        {
-            string mode = item.Content.ToString() ?? "";
-            
-            if (mode == "Manual")
-            {
-                var mainWindow = (Application.Current as App)?.GetMainWindow() as MainWindow;
-                mainWindow?.NavigateToPerformance("SelectCustomFan");
-            }
-            else if (App.IpcClient != null)
-            {
-                if (mode == "Max Fan")
-                    await App.IpcClient.SendCommandAsync("SetMaxFan", true);
-                else
-                    await App.IpcClient.SendCommandAsync("SetAuto");
-            }
-        }
-    }
-
-    private void PowerCoolingCard_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
-    {
-        var mainWindow = (Application.Current as App)?.GetMainWindow() as MainWindow;
-        mainWindow?.NavigateToPerformance(null!);
-    }
-
-    private void LightingCard_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
-    {
-        var mainWindow = (Application.Current as App)?.GetMainWindow() as MainWindow;
-        mainWindow?.NavigateToLighting();
-    }
+    private void Lighting_Click(object sender, RoutedEventArgs args) =>
+        Shell?.NavigateToLighting();
 }

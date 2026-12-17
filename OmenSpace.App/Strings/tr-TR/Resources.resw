@@ -498,4 +498,18 @@
   <data name="DialogOk" xml:space="preserve">
     <value>Tamam</value>
   </data>
+  <data name="DashboardNav.Content" xml:space="preserve"><value>Genel bakış</value></data>
+  <data name="DashboardHeading.Text" xml:space="preserve"><value>Genel bakış</value></data>
+  <data name="DashboardCooling.Text" xml:space="preserve"><value>Güç ve soğutma</value></data>
+  <data name="DashboardLighting.Text" xml:space="preserve"><value>Klavye aydınlatması</value></data>
+  <data name="DashboardWaiting" xml:space="preserve"><value>Sensörler bekleniyor</value></data>
+  <data name="DashboardLive" xml:space="preserve"><value>Canlı</value></data>
+  <data name="DashboardPerformance" xml:space="preserve"><value>Performans</value></data>
+  <data name="DashboardQuiet" xml:space="preserve"><value>Sessiz</value></data>
+  <data name="DashboardBalanced" xml:space="preserve"><value>Dengeli</value></data>
+  <data name="DashboardAuto" xml:space="preserve"><value>Otomatik fan</value></data>
+  <data name="DashboardPreset" xml:space="preserve"><value>OMEN Space fan</value></data>
+  <data name="DashboardMax" xml:space="preserve"><value>Maksimum fan</value></data>
+  <data name="DashboardCustom" xml:space="preserve"><value>Özel fan</value></data>
+  <data name="DashboardUnknown" xml:space="preserve"><value>—</value></data>
 </root>

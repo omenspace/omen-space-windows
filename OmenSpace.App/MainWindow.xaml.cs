@@ -15,38 +15,33 @@ public sealed partial class MainWindow : Window
 
     public MainWindow(string? initialPage = null)
     {
-        System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "MainWindow Constructor Start\n");
         try
         {
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "InitializeComponent Start\n");
             this.InitializeComponent();
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "InitializeComponent End\n");
 
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "ExtendsContentIntoTitleBar = true\n");
             ExtendsContentIntoTitleBar = true;
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "SetTitleBar Start\n");
             SetTitleBar(AppTitleBar);
 
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "SetIcon Start\n");
-            AppWindow.SetIcon("icons\\omen-space.ico");
+            AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "icons", "omen-space.ico"));
 
             IntPtr hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             double dpiScale = GetDpiForWindow(hWnd) / 96.0;
 
-            int width = (int)(880 * dpiScale);
-            int height = (int)(620 * dpiScale);
-            AppWindow.Resize(new Windows.Graphics.SizeInt32(width, height));
+            int width = (int)(1080 * dpiScale);
+            int height = (int)(720 * dpiScale);
 
             var displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
             var workArea = displayArea.WorkArea;
+            width = Math.Min(width, workArea.Width);
+            height = Math.Min(height, workArea.Height);
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(width, height));
             int x = workArea.X + (workArea.Width - width) / 2;
             int y = workArea.Y + (workArea.Height - height) / 2;
             AppWindow.Move(new Windows.Graphics.PointInt32(x, y));
 
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "Navigating to PerformancePage\n");
             NavView.SelectedItem = NavView.MenuItems[0];
-            NavFrame.Navigate(typeof(PerformancePage));
-            System.IO.File.AppendAllText(@"C:\Users\victus\Documents\omen-space-windows\trace.txt", "NavFrame navigated\n");
+            if (NavFrame.Content == null)
+                NavFrame.Navigate(typeof(HomePage));
 
             if (App.IpcClient != null)
             {
@@ -55,7 +50,7 @@ public sealed partial class MainWindow : Window
             }
 
             this.SizeChanged += MainWindow_SizeChanged;
-            
+
             if (Helpers.LocalSettings.Values.TryGetValue("AppTheme", out object? themeObj))
             {
                 string theme = themeObj?.ToString() ?? "";
@@ -69,7 +64,7 @@ public sealed partial class MainWindow : Window
         }
         catch (System.Exception ex)
         {
-            System.IO.File.WriteAllText(@"C:\Users\victus\Documents\omen-space-windows\crash_dump.txt", "MainWindow Crash:\n" + ex.ToString());
+            OmenSpace.Core.Services.Logger.LogInfo("MainWindow Crash:\n" + ex.ToString());
             throw;
         }
     }
@@ -80,8 +75,6 @@ public sealed partial class MainWindow : Window
         double dpiScale = GetDpiForWindow(hWnd) / 96.0;
         int minWidth = (int)(800 * dpiScale);
         int minHeight = (int)(550 * dpiScale);
-
-
 
         if (AppWindow.Size.Width < minWidth || AppWindow.Size.Height < minHeight)
         {
@@ -111,8 +104,12 @@ public sealed partial class MainWindow : Window
         {
             switch (item.Tag)
             {
+                case "home":
+                    NavFrame.Navigate(typeof(HomePage));
+                    break;
                 case "performance":
-                    NavFrame.Navigate(typeof(PerformancePage));
+                    NavFrame.Navigate(typeof(PerformancePage), _performanceParameter);
+                    _performanceParameter = null;
                     break;
                 case "gpu_mode":
                     NavFrame.Navigate(typeof(GpuModePage));
@@ -127,14 +124,21 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    public void NavigateToPerformance(string parameter)
+    private string? _performanceParameter;
+
+    public void NavigateToPerformance(string? parameter)
     {
         foreach (var item in NavView.MenuItems)
         {
             if (item is NavigationViewItem navItem && navItem.Tag?.ToString() == "performance")
             {
+                if (ReferenceEquals(NavView.SelectedItem, navItem))
+                {
+                    if (parameter != null) NavFrame.Navigate(typeof(PerformancePage), parameter);
+                    return;
+                }
+                _performanceParameter = parameter;
                 NavView.SelectedItem = navItem;
-                NavFrame.Navigate(typeof(PerformancePage), parameter);
                 break;
             }
         }
@@ -147,7 +151,6 @@ public sealed partial class MainWindow : Window
             if (item is NavigationViewItem navItem && navItem.Tag?.ToString() == "lighting")
             {
                 NavView.SelectedItem = navItem;
-                NavFrame.Navigate(typeof(LightingPage));
                 break;
             }
         }
