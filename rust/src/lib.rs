@@ -1,4 +1,6 @@
 pub mod fan_curve;
+pub mod lighting;
+pub mod system;
 mod models;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

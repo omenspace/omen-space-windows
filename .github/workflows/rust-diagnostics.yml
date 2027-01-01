@@ -26,3 +26,4 @@ jobs:
           persist-credentials: false
       - run: cargo test --locked
       - run: cargo run --locked -- --board-id 8A3E
+      - run: cargo run --locked -- --system

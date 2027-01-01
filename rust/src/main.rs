@@ -4,16 +4,31 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.as_slice() == ["--system"] {
+        return match omen_space_diagnostics::system::sample() {
+            Ok(snapshot) => {
+                println!("CPU load: {:.1}%", snapshot.cpu_load_percent);
+                println!("RAM used: {} bytes", snapshot.ram_used_bytes);
+                println!("RAM total: {} bytes", snapshot.ram_total_bytes);
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("System sampling failed: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+
     let board_id = match args.as_slice() {
         [] => detect_board_id(),
         [flag, board_id] if flag == "--board-id" && !board_id.trim().is_empty() => {
             Ok(board_id.clone())
         }
         [flag] if flag == "--help" || flag == "-h" => {
-            println!("Usage: omen-space-diagnostics [--board-id ID]");
+            println!("Usage: omen-space-diagnostics [--board-id ID | --system]");
             return ExitCode::SUCCESS;
         }
-        _ => Err("Usage: omen-space-diagnostics [--board-id ID]".to_owned()),
+        _ => Err("Usage: omen-space-diagnostics [--board-id ID | --system]".to_owned()),
     };
 
     match board_id {
