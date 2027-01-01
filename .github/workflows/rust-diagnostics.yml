@@ -1,0 +1,29 @@
+name: Rust diagnostics
+
+on:
+  push:
+    paths:
+      - 'rust/**'
+      - '.github/workflows/rust-diagnostics.yml'
+  pull_request:
+    paths:
+      - 'rust/**'
+      - '.github/workflows/rust-diagnostics.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked
+      - run: cargo run --locked -- --board-id 8A3E
+      - run: cargo run --locked -- --system
